@@ -1,0 +1,95 @@
+/prep7
+et,1,200,6 	! Netz-Muster
+et,2,70 	! Thermisches Elem.
+
+rect,0,50,0,90
+
+esize,,10  	! Elementkantenlänge AUFTEILUNG
+amesh,1
+nsel,,loc,x,0,5
+nref,all,,,4,1,post
+
+esize,,4
+VEXT,all,,,0,0,6 
+acle,all
+nummrg,all
+numcmp,all
+
+mp,kxx,1,  0.0419  		! W/mmK
+mp,c,1,    0.52718*7.8e-3 	! J/gK
+mp,dens,1, 1.0 			! g/mm^3
+
+save
+
+/solu
+antyp,tran
+
+! Vorgeschichte
+timint,off 	! STAT-Analyse innerhalb der TRAN
+
+! RB: oberflächen
+nsel,,ext
+nsel,u,loc,x,0
+sf,all,CONV,25e-6,20    ! RB III.Art
+NSEL,ALL
+
+d,all,TEMP,20
+time,1e-6
+solve
+
+! ERWÄRMUNG
+timint,on
+ddele,all,TEMP
+
+L_S=2 ! Lastschritt 2mm
+v_s=6 ! Vorschub 6mm/s
+
+r0=2
+
+*DO,i,2,43
+
+ Bfdel,all,HGEN
+ !_CS_Positionieren____
+ CLOCAL,11,0 ,0,i*L_S,6
+ nsel,S,loc,x,0,5*r0
+ nsel,R,loc,y,-5*r0,5*r0
+ !_Wärmestromdichte_der_Knoten_Rechen_und_Abgeben____
+ *get,Kanz,NODE,,COUNT
+ kn=0   !____kleine_Koten-Nr.__
+ *DO,j,1,Kanz
+    kn=NDNEXT(kn)
+    Bf,kn,HGEN,(2*3360/SQRT(3.14**3)/r0**3)*EXP(-((NX(kn)**2)+(NY(kn)**2)+(NZ(kn)**2))/r0**2)
+ *ENDDO
+ 
+ CSYS,0
+ nsel,all
+            /PBF,HGEN, ,1
+            eplo
+ time,(i-1)*L_S/V_s
+ solve
+*ENDDO
+
+Bfdel,all,HGEN
+time,(i)*L_S/V_s
+solve
+
+time,(2*i)*L_S/V_s
+solve
+
+time,(5*i)*L_S/V_s
+solve
+
+time,(10*i)*L_S/V_s
+solve
+
+time,(30*i)*L_S/V_s
+solve
+
+time,(80*i)*L_S/V_s
+solve
+
+time,(200*i)*L_S/V_s
+solve
+
+time,(500*i)*L_S/V_s
+solve
